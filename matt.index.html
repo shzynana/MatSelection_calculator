@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Table Tally 🍽️</title>
+<style>
+:root{
+/* Neutral / home shell */
+--shell-bg:#F7F1E6;
+--char:#1B1717;
+--paper:#FFFFFF;
+--shadow: 0 10px 26px rgba(27,23,23,0.12);
+--shadow-sm: 0 6px 16px rgba(27,23,23,0.10);
+
+/* Suki Jinda theme */
+--suki-1:#C1272D;
+--suki-2:#E67E22;
+--suki-bg:#FFF6EC;
+--suki-gold:#D9A400;
+
+/* Sushiro theme */
+--sushiro-1:#D8232A;
+--sushiro-2:#1A1A1A;
+--sushiro-bg:#FFFBFA;
+
+/* Katsu Midori theme */
+--katsu-1:#3F6B3F;
+--katsu-2:#8B5E34;
+--katsu-bg:#F5F1E6;
+}
+
+*{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+html,body{margin:0;padding:0; height:100%;}
+body{
+font-family:'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+background:var(--shell-bg);
+color:var(--char);
+overflow-x:hidden;
+user-select:none;
+}
+
+#app{position:relative; width:100%; min-height:100vh;}
+
+.screen{
+position:fixed;
+inset:0;
+overflow-y:auto;
+-webkit-overflow-scrolling:touch;
+opacity:0;
+visibility:hidden;
+pointer-events:none;
+transform:scale(0.94);
+transition: opacity 0.38s cubic-bezier(.4,0,.2,1), transform 0.38s cubic-bezier(.4,0,.2,1);
+}
+.screen.active{
+opacity:1;
+visibility:visible;
+pointer-events:auto;
+transform:scale(1);
+}
+.screen.leaving{
+opacity:0;
+transform:scale(1.05);
+}
+
+/* ---------------- HOME SCREEN ---------------- */
+#home-screen{background:var(--shell-bg);}
+.home-wrap{
+max-width:920px;
+margin:0 auto;
+padding:34px 20px 60px 20px;
+}
+.home-header{
+text-align:center;
+margin-bottom:26px;
+}
+.home-header .eyebrow{
+font-size:0.72rem;
+letter-spacing:2.5px;
+text-transform:uppercase;
+color:#a3968a;
+font-weight:700;
+margin-bottom:6px;
+}
+.home-header h1{
+margin:0;
+font-size:1.7rem;
+font-weight:800;
+letter-spacing:0.2px;
+}
+.home-header p{
+margin:8px 0 0 0;
+font-size:0.88rem;
+color:#8a7d75;
+}
+
+.restaurant-grid{
+display:grid;
+grid-template-columns:1fr;
+gap:18px;
+}
+@media (min-width:680px){
+.restaurant-grid{grid-template-columns:repeat(3,1fr);}
+}
+
+.r-card{
+position:relative;
+background:var(--paper);
+border-radius:26px;
+box-shadow:var(--shadow);
+overflow:hidden;
+cursor:pointer;
+border:3px solid transparent;
+transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.25s ease;
+}
+.r-card:active{transform:scale(0.97);}
+.r-card.tapping{animation: cardZoom 0.42s cubic-bezier(.4,0,.2,1) forwards;}
+@keyframes cardZoom{
+0%{transform:scale(1);}
+40%{transform:scale(1.05);}
+100%{transform:scale(1.5); opacity:0;}
+}
+
+.r-card.selected{
+border-color:var(--sel-color, var(--suki-1));
+animation: selectedPulse 1.8s ease-in-out infinite;
+}
+@keyframes selectedPulse{
+0%,100%{box-shadow:var(--shadow);}
+50%{box-shadow:0 10px 30px var(--sel-glow, rgba(193,39,45,0.35));}
+}
+
+.r-card .art-stage{
+width:100%;
+aspect-ratio:4/3;
+display:flex;
+align-items:center;
+justify-content:center;
+padding:14px;
+}
+.r-card .art-stage svg{width:100%; height:100%;}
+
+.r-card .r-info{
+padding:14px 18px 20px 18px;
+text-align:center;
+}
+.r-card .r-name{
+font-size:1.12rem;
+font-weight:800;
+margin:0;
+}
+.r-card .r-sub{
+font-size:0.78rem;
+color:#8a7d75;
+margin:4px 0 0 0;
+font-weight:600;
+}
+
+.r-card.card-suki .art-stage{background:linear-gradient(160deg,#FFF1E0,#FFE0CC);}
+.r-card.card-sushiro .art-stage{background:linear-gradient(160deg,#FFF3F3,#FFE3E3);}
+.r-card.card-katsu .art-stage{background:linear-gradient(160deg,#EFF4E9,#E4EAD9);}
+
+/* ---------------- CALCULATOR SCREENS ---------------- */
+.calc-screen{padding-bottom:112px;}
+.theme-suki{background:
+radial-gradient(circle at 10% 10%, rgba(193,39,45,0.05) 0, transparent 40%),
+radial-gradient(circle at 90% 20%, rgba(217,164,0,0.06) 0, transparent 40%),
+var(--suki-bg);}
+.theme-sushiro{background:
+radial-gradient(circle at 10% 10%, rgba(216,35,42,0.05) 0, transparent 40%),
+radial-gradient(circle at 90% 20%, rgba(26,26,26,0.04) 0, transparent 40%),
+var(--sushiro-bg);}
+.theme-katsu{background:
+radial-gradient(circle at 10% 10%, rgba(63,107,63,0.06) 0, transparent 40%),
+radial-gradient(circle at 90% 20%, rgba(139,94,52,0.06) 0, transparent 40%),
+var(--katsu-bg);}
+
+.home-fab{
+position:fixed;
+top:16px; left:16px;
+width:46px; height:46px;
+border-radius:50%;
+background:var(--paper);
+box-shadow:var(--shadow-sm);
+display:flex;align-items:center;justify-content:center;
+font-size:1.25rem;
+cursor:pointer;
+z-index:30;
+border:none;
+transition: transform 0.15s ease;
+}
+.home-fab:active{transform:scale(0.9);}
+
+header.calc-header{
+padding:22px 18px 10px 76px;
+text-align:center;
+}
+header.calc-header h1{
+margin:0;
+font-size:1.4rem;
+font-weight:800;
+}
+header.calc-header p{
+margin:6px 0 0 0;
+font-size:0.82rem;
+color:#7a6f68;
+}
+
+.section-title{
+padding:16px 18px 6px 18px;
+font-size:0.92rem;
+font-weight:700;
+display:flex;
+align-items:center;
+gap:8px;
+}
+.section-title .dot{width:8px;height:8px;border-radius:50%; display:inline-block;}
+
+.grid{
+display:grid;
+grid-template-columns: repeat(3, 1fr);
+gap:12px;
+padding:6px 16px;
+}
+
+.card{
+background:var(--paper);
+border-radius:18px;
+box-shadow:var(--shadow-sm);
+padding:10px 8px 12px 8px;
+text-align:center;
+position:relative;
+overflow:hidden;
+transition: transform 0.12s ease;
+border:1px solid rgba(0,0,0,0.03);
+}
+.card:active{transform:scale(0.96);}
+.card.pop{animation: popBounce 0.32s ease;}
+@keyframes popBounce{
+0%{transform:scale(1);}
+35%{transform:scale(1.12) rotate(-2deg);}
+60%{transform:scale(0.96) rotate(1deg);}
+100%{transform:scale(1);}
+}
+
+.art-wrap{
+position:relative;
+width:100%;
+aspect-ratio:1/1;
+display:flex;
+align-items:center;
+justify-content:center;
+cursor:pointer;
+margin-bottom:6px;
+}
+.art-wrap svg{width:82%;height:82%;}
+
+.badge{
+position:absolute;
+top:-4px; right:-4px;
+background:var(--char);
+color:#fff;
+font-size:0.72rem;
+font-weight:700;
+padding:3px 7px;
+border-radius:999px;
+min-width:22px;
+box-shadow:0 2px 6px rgba(0,0,0,0.25);
+transform:scale(0);
+transition: transform 0.18s ease;
+}
+.badge.show{transform:scale(1);}
+
+.item-name{font-size:0.76rem; font-weight:700; margin:2px 0 0 0;}
+.item-price{font-size:0.7rem; color:#8a7d75; margin:1px 0 6px 0;}
+
+.qty-controls{display:flex; align-items:center; justify-content:center; gap:6px;}
+.qty-btn{
+width:28px;height:28px;
+border-radius:50%;
+border:none;
+font-size:1rem;
+font-weight:800;
+display:flex;align-items:center;justify-content:center;
+cursor:pointer;
+color:#fff;
+}
+.qty-btn.minus{background:#d9d3cc; color:#5c534d;}
+.qty-btn:active{transform:scale(0.9);}
+
+.summary{
+margin:18px 16px 0 16px;
+background:var(--paper);
+border-radius:18px;
+box-shadow:var(--shadow-sm);
+padding:16px;
+}
+.summary h3{margin:0 0 10px 0; font-size:0.95rem; font-weight:800;}
+.summary-row{
+display:flex; justify-content:space-between;
+font-size:0.85rem; padding:5px 0;
+border-bottom:1px dashed #eee0d4;
+}
+.summary-row:last-child{border-bottom:none;}
+.summary-row.empty{color:#b3a89f; font-style:italic;}
+.summary-total{
+display:flex;justify-content:space-between;
+margin-top:10px; padding-top:10px;
+border-top:2px solid var(--char);
+font-weight:800; font-size:1rem;
+}
+
+.actions{display:flex; gap:10px; margin:16px 16px 0 16px;}
+.action-btn{
+flex:1; padding:12px; border-radius:14px; border:none;
+font-weight:700; font-size:0.85rem; cursor:pointer;
+}
+.action-btn.undo{background:#fff; color:var(--char); box-shadow:var(--shadow-sm); border:1px solid #eee;}
+.action-btn.reset{background:var(--char); color:#fff;}
+.action-btn:active{transform:scale(0.96);}
+.action-btn:disabled{opacity:0.4; cursor:default;}
+
+.sticky-bar{
+position:fixed; bottom:0; left:0; right:0;
+background:var(--char); color:#fff;
+padding:14px 20px;
+display:flex; align-items:center; justify-content:space-between;
+box-shadow:0 -6px 20px rgba(0,0,0,0.25);
+z-index:20;
+}
+.sticky-bar .label{font-size:0.75rem; opacity:0.75; text-transform:uppercase; letter-spacing:1px;}
+.sticky-bar .amount{font-size:1.5rem; font-weight:800; transition:transform 0.15s ease;}
+.sticky-bar .amount.bump{transform:scale(1.08);}
+.sticky-bar .count{font-size:0.72rem; opacity:0.7; margin-top:2px;}
+</style>
+</head>
+<body>
+
+<div id="app">
+
+<!-- ============ HOME SCREEN ============ -->
+<div class="screen active" id="home-screen">
+<div class="home-wrap">
+<div class="home-header">
+<div class="eyebrow">Table Tally</div>
+<h1>เลือกร้านที่กำลังกิน 🍽️</h1>
+<p>แตะการ์ดร้าน แล้วเริ่มนับไม้ / นับจานได้เลย</p>
+</div>
+<div class="restaurant-grid" id="restaurant-grid"></div>
+</div>
+</div>
+
+<!-- ============ SUKI JINDA ============ -->
+<div class="screen theme-suki calc-screen" id="screen-suki">
+<button class="home-fab" data-go="home">🏠</button>
+<header class="calc-header">
+<h1>🍢 Suki Jinda</h1>
+<p>Mala Price Calculator</p>
+</header>
+<div id="calc-suki"></div>
+</div>
+
+<!-- ============ SUSHIRO ============ -->
+<div class="screen theme-sushiro calc-screen" id="screen-sushiro">
+<button class="home-fab" data-go="home">🏠</button>
+<header class="calc-header">
+<h1>🍣 Sushiro</h1>
+<p>Sushi Plate Calculator</p>
+</header>
+<div id="calc-sushiro"></div>
+</div>
+
+<!-- ============ KATSU MIDORI ============ -->
+<div class="screen theme-katsu calc-screen" id="screen-katsu">
+<button class="home-fab" data-go="home">🏠</button>
+<header class="calc-header">
+<h1>🍱 Katsu Midori</h1>
+<p>Sushi Plate Calculator</p>
+</header>
+<div id="calc-katsu"></div>
+</div>
+
+</div>
+
+<script>
+(function(){
+
+/* ============================================================
+ART — hero illustrations for home cards + mini item art
+============================================================ */
+
+let uidCounter = 0;
+function nextUid(){ return 'u' + (uidCounter++); }
+
+function lighten(hex, amt){
+hex = hex.replace('#','');
+let r = parseInt(hex.substring(0,2),16);
+let g = parseInt(hex.substring(2,4),16);
+let b = parseInt(hex.substring(4,6),16);
+r = Math.min(255, r+amt); g = Math.min(255, g+amt); b = Math.min(255, b+amt);
+return '#' + [r,g,b].map(v => Math.round(v).toString(16).padStart(2,'0')).join('');
+}
+
+// ---- Mala skewer mini art (grid item) ----
+function skewerSVG(color){
+return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+<line x1="50" y1="8" x2="50" y2="92" stroke="#B08D57" stroke-width="4" stroke-linecap="round"/>
+<circle cx="50" cy="24" r="13" fill="${color}"/>
+<circle cx="50" cy="50" r="13" fill="${color}" opacity="0.85"/>
+<circle cx="50" cy="76" r="13" fill="${color}" opacity="0.7"/>
+</svg>`;
+}
+function traySVG(color){
+return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+<ellipse cx="50" cy="70" rx="38" ry="14" fill="${color}" opacity="0.25"/>
+<path d="M14 46 Q50 30 86 46 L80 68 Q50 82 20 68 Z" fill="${color}"/>
+<ellipse cx="50" cy="46" rx="36" ry="12" fill="${color}" stroke="#fff" stroke-width="2" opacity="0.9"/>
+</svg>`;
+}
+
+// ---- Sushi plate mini art (grid item) — empty ceramic plate, no food ----
+function platePieceSVG(plateColor, ringColor){
+const u = nextUid();
+const light = lighten(plateColor, 70);
+return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<radialGradient id="plate-${u}" cx="36%" cy="30%" r="80%">
+<stop offset="0%" stop-color="${light}"/>
+<stop offset="65%" stop-color="${plateColor}"/>
+<stop offset="100%" stop-color="${ringColor}"/>
+</radialGradient>
+</defs>
+<ellipse cx="50" cy="58" rx="40" ry="25" fill="${ringColor}" opacity="0.25"/>
+<ellipse cx="50" cy="53" rx="40" ry="25" fill="url(#plate-${u})"/>
+<ellipse cx="50" cy="53" rx="27" ry="15.5" fill="${plateColor}" stroke="${ringColor}" stroke-width="1.3" opacity="0.92"/>
+<ellipse cx="39" cy="43" rx="11" ry="4.5" fill="#ffffff" opacity="0.35"/>
+</svg>`;
+}
+
+// ---- Hero mala illustration (home card) ----
+function heroMalaSVG(){
+function stick(angle, tx, colors){
+return `<g transform="translate(${tx},0) rotate(${angle} 100 100)">
+<line x1="100" y1="30" x2="100" y2="185" stroke="#B08D57" stroke-width="6" stroke-linecap="round"/>
+<circle cx="100" cy="60" r="19" fill="${colors[0]}"/>
+<circle cx="100" cy="98" r="19" fill="${colors[1]}"/>
+<circle cx="100" cy="136" r="19" fill="${colors[2]}"/>
+</g>`;
+}
+return `<svg viewBox="0 0 320 220" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<radialGradient id="chiliGlow" cx="50%" cy="50%" r="60%">
+<stop offset="0%" stop-color="#FFD9B8" stop-opacity="0.55"/>
+<stop offset="100%" stop-color="#FFD9B8" stop-opacity="0"/>
+</radialGradient>
+</defs>
+<ellipse cx="160" cy="185" rx="140" ry="26" fill="url(#chiliGlow)"/>
+<g transform="translate(-6,4)">
+${stick(-16,-6,['#8E44AD','#3FA34D','#E67E22'])}
+${stick(-5,34,['#E74C3C','#F1C40F','#8E44AD'])}
+${stick(6,74,['#3FA34D','#E67E22','#E74C3C'])}
+${stick(16,112,['#F1C40F','#8E44AD','#3FA34D'])}
+</g>
+<circle cx="60" cy="196" r="3" fill="#C1272D"/>
+<circle cx="80" cy="202" r="2.4" fill="#C1272D"/>
+<circle cx="230" cy="200" r="3" fill="#C1272D"/>
+<circle cx="255" cy="194" r="2.2" fill="#C1272D"/>
+</svg>`;
+}
+
+// ---- Hero sushi illustration (Sushiro — classic) ----
+function heroSushiroSVG(){
+const u = nextUid();
+return `<svg viewBox="0 0 320 220" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<radialGradient id="riceG-${u}" cx="34%" cy="18%" r="95%">
+<stop offset="0%" stop-color="#FFFFFF"/>
+<stop offset="100%" stop-color="#EEE4D2"/>
+</radialGradient>
+<linearGradient id="salmonG-${u}" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0%" stop-color="#FFC7AE"/>
+<stop offset="55%" stop-color="#FB8567"/>
+<stop offset="100%" stop-color="#E4593C"/>
+</linearGradient>
+<linearGradient id="tunaG-${u}" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0%" stop-color="#D6604D"/>
+<stop offset="100%" stop-color="#7E2A1E"/>
+</linearGradient>
+<radialGradient id="plateG-${u}" cx="32%" cy="16%" r="100%">
+<stop offset="0%" stop-color="#FF7A72"/>
+<stop offset="100%" stop-color="#C21B21"/>
+</radialGradient>
+</defs>
+
+<ellipse cx="160" cy="184" rx="146" ry="28" fill="#1B1717" opacity="0.08"/>
+<ellipse cx="160" cy="177" rx="144" ry="29" fill="url(#plateG-${u})"/>
+<ellipse cx="160" cy="172" rx="121" ry="22" fill="#FFFFFF"/>
+<ellipse cx="160" cy="172" rx="101" ry="16" fill="#F8F3E9"/>
+
+<!-- salmon nigiri -->
+<g transform="translate(66,104)">
+<ellipse cx="0" cy="34" rx="35" ry="16.5" fill="url(#riceG-${u})"/>
+<ellipse cx="-15" cy="26" rx="6" ry="2.6" fill="#fff" opacity="0.55"/>
+<path d="M-31 15 Q0 -2 31 15 L27 33 Q0 45 -27 33 Z" fill="url(#salmonG-${u})"/>
+<path d="M-18 11 L-5 30 M4 9 L15 28" stroke="#fff" stroke-width="1.6" opacity="0.4"/>
+</g>
+
+<!-- tuna nigiri -->
+<g transform="translate(166,90)">
+<ellipse cx="0" cy="34" rx="35" ry="16.5" fill="url(#riceG-${u})"/>
+<path d="M-31 15 Q0 -2 31 15 L27 33 Q0 45 -27 33 Z" fill="url(#tunaG-${u})"/>
+<rect x="-31" y="25" width="62" height="7" fill="#181818" opacity="0.88"/>
+</g>
+
+<!-- maki roll -->
+<g transform="translate(252,116)">
+<circle r="27" fill="#181818"/>
+<circle r="20.5" fill="url(#riceG-${u})"/>
+<circle r="8.5" fill="#F7C948"/>
+<circle r="8.5" fill="none" stroke="#E4593C" stroke-width="1.5" opacity="0.55"/>
+</g>
+
+<!-- ginger + wasabi garnish -->
+<ellipse cx="240" cy="160" rx="15" ry="6.5" fill="#FBCBD1"/>
+<path d="M60 162 Q54 150 66 148 Q77 152 71 164 Q65 168 60 162 Z" fill="#8FBF3F"/>
+</svg>`;
+}
+
+// ---- Hero sushi illustration (Katsu Midori) ----
+function heroKatsuSVG(){
+const u = nextUid();
+return `<svg viewBox="0 0 320 220" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<radialGradient id="riceG2-${u}" cx="34%" cy="18%" r="95%">
+<stop offset="0%" stop-color="#FFFFFF"/>
+<stop offset="100%" stop-color="#EEE4D2"/>
+</radialGradient>
+<linearGradient id="uniG-${u}" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0%" stop-color="#F9D479"/>
+<stop offset="100%" stop-color="#DB9A1E"/>
+</linearGradient>
+<linearGradient id="otoroG-${u}" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0%" stop-color="#FCCBBC"/>
+<stop offset="100%" stop-color="#E68E76"/>
+</linearGradient>
+<radialGradient id="plateG2-${u}" cx="32%" cy="16%" r="100%">
+<stop offset="0%" stop-color="#6BA267"/>
+<stop offset="100%" stop-color="#2E5230"/>
+</radialGradient>
+</defs>
+
+<!-- wooden geta board -->
+<rect x="18" y="152" width="284" height="38" rx="12" fill="#8B5E34"/>
+<rect x="18" y="152" width="284" height="9" rx="4.5" fill="#AD7A4C"/>
+
+<ellipse cx="160" cy="182" rx="148" ry="24" fill="#1B1717" opacity="0.07"/>
+<ellipse cx="160" cy="150" rx="134" ry="24" fill="url(#plateG2-${u})"/>
+<ellipse cx="160" cy="145" rx="113" ry="17" fill="#F8F3E9"/>
+
+<!-- ikura gunkan -->
+<g transform="translate(62,92)">
+<ellipse cx="0" cy="34" rx="29" ry="15.5" fill="url(#riceG2-${u})"/>
+<path d="M-29 34 Q-29 7 0 5 Q29 7 29 34 Z" fill="none" stroke="#181818" stroke-width="9"/>
+<circle cx="-10" cy="17" r="5" fill="#F0783F"/>
+<circle cx="4" cy="12" r="5" fill="#F9924F"/>
+<circle cx="16" cy="19" r="5" fill="#F0783F"/>
+<circle cx="-3" cy="24" r="5" fill="#F9924F"/>
+<circle cx="10" cy="27" r="5" fill="#F0783F"/>
+<circle cx="-14" cy="26" r="4" fill="#F9924F"/>
+</g>
+
+<!-- otoro nigiri -->
+<g transform="translate(162,78)">
+<ellipse cx="0" cy="34" rx="34" ry="16.5" fill="url(#riceG2-${u})"/>
+<ellipse cx="-14" cy="26" rx="6" ry="2.6" fill="#fff" opacity="0.55"/>
+<path d="M-30 15 Q0 -2 30 15 L26 33 Q0 45 -26 33 Z" fill="url(#otoroG-${u})"/>
+<path d="M-18 11 L-4 31 M4 9 L14 29 M18 13 L23 25" stroke="#fff" stroke-width="1.8" opacity="0.5"/>
+</g>
+
+<!-- uni gunkan -->
+<g transform="translate(258,94)">
+<ellipse cx="0" cy="34" rx="29" ry="15.5" fill="url(#riceG2-${u})"/>
+<path d="M-29 34 Q-29 7 0 5 Q29 7 29 34 Z" fill="none" stroke="#181818" stroke-width="9"/>
+<path d="M-17 19 Q-11 5 -5 19 Q1 5 7 19 Q13 5 19 19 Q13 23 7 21 Q1 25 -5 21 Q-11 23 -17 19 Z" fill="url(#uniG-${u})"/>
+</g>
+
+<!-- shiso leaf garnish -->
+<path d="M34 178 Q24 166 36 156 Q48 166 34 178 Z" fill="#3F6B3F"/>
+</svg>`;
+}
+
+/* ============================================================
+RESTAURANT CONFIGS
+============================================================ */
+
+const CONFIGS = {
+suki: {
+key:'suki', name:'Suki Jinda', emoji:'🍢', sub:'Mala Price Calculator',
+theme:'theme-suki', accent:'var(--suki-1)',
+storageKey:'suki_jinda_state_v1',
+groups:[
+{ id:'skewer', label:'ไม้ปิ้ง (Skewers)', dot:'#C1272D', items:[
+{ id:'purple', name:'Purple Skewer', price:5, art:skewerSVG('#8E44AD') },
+{ id:'green', name:'Green Skewer', price:10, art:skewerSVG('#3FA34D') },
+{ id:'orange', name:'Orange Skewer', price:20, art:skewerSVG('#E67E22') },
+]},
+{ id:'tray', label:'ถาด (Trays)', dot:'#D9A400', items:[
+{ id:'yellow', name:'Yellow Tray', price:20, art:traySVG('#F1C40F') },
+{ id:'red', name:'Red Tray', price:30, art:traySVG('#E74C3C') },
+{ id:'black', name:'Black Tray', price:50, art:traySVG('#2C2C2C') },
+]}
+],
+unitWord:'ไม้/ถาด'
+},
+sushiro: {
+key:'sushiro', name:'Sushiro', emoji:'🍣', sub:'Sushi Plate Calculator',
+theme:'theme-sushiro', accent:'var(--sushiro-1)',
+storageKey:'sushiro_state_v1',
+groups:[
+{ id:'plate', label:'จานซูชิ (Plates)', dot:'#D8232A', items:[
+{ id:'white', name:'White Plate', price:30, art:platePieceSVG('#F2F2F2','#DADADA') },
+{ id:'red', name:'Red Plate', price:40, art:platePieceSVG('#E3242B','#B5181D') },
+{ id:'silver', name:'Silver Plate', price:60, art:platePieceSVG('#C0C0C0','#9C9C9C') },
+{ id:'gold', name:'Gold Plate', price:80, art:platePieceSVG('#E8B800','#C29A00') },
+{ id:'black', name:'Black Plate', price:120, art:platePieceSVG('#1C1C1C','#000000') },
+]}
+],
+unitWord:'จาน'
+},
+katsu: {
+key:'katsu', name:'Katsu Midori', emoji:'🍱', sub:'Sushi Plate Calculator',
+theme:'theme-katsu', accent:'var(--katsu-1)',
+storageKey:'katsu_midori_state_v1',
+groups:[
+{ id:'plate', label:'จานซูชิ (Plates)', dot:'#3F6B3F', items:[
+{ id:'red', name:'Red Plate', price:40, art:platePieceSVG('#E3242B','#B5181D') },
+{ id:'blue', name:'Blue Plate', price:50, art:platePieceSVG('#2E6BAF','#204E82') },
+{ id:'green', name:'Green Plate', price:60, art:platePieceSVG('#3F8F4F','#2E6B3A') },
+{ id:'yellow', name:'Yellow Plate', price:70, art:platePieceSVG('#E8B800','#C29A00') },
+{ id:'brown', name:'Brown Plate', price:80, art:platePieceSVG('#8B5E34','#6B4726') },
+]}
+],
+unitWord:'จาน'
+}
+};
+
+/* ============================================================
+GENERIC CALCULATOR ENGINE (works for any config)
+============================================================ */
+
+function buildCalculator(config, mountEl){
+const allItems = [];
+config.groups.forEach(g => g.items.forEach(it => allItems.push(Object.assign({group:g.id}, it))));
+
+let state = {};
+allItems.forEach(it => state[it.id] = 0);
+let lastAction = null;
+
+function loadState(){
+try{
+const saved = JSON.parse(localStorage.getItem(config.storageKey));
+if(saved){ allItems.forEach(it => { if(typeof saved[it.id] === 'number') state[it.id] = saved[it.id]; }); }
+}catch(e){}
+}
+function saveState(){
+try{ localStorage.setItem(config.storageKey, JSON.stringify(state)); }catch(e){}
+}
+
+mountEl.innerHTML = '';
+config.groups.forEach(g => {
+const title = document.createElement('div');
+title.className = 'section-title';
+title.innerHTML = `<span class="dot" style="background:${g.dot}"></span> ${g.label}`;
+mountEl.appendChild(title);
+
+const grid = document.createElement('div');
+grid.className = 'grid';
+g.items.forEach(it => grid.appendChild(buildCard(it)));
+mountEl.appendChild(grid);
+});
+
+const summaryEl = document.createElement('div');
+summaryEl.className = 'summary';
+mountEl.appendChild(summaryEl);
+
+const actionsEl = document.createElement('div');
+actionsEl.className = 'actions';
+actionsEl.innerHTML = `
+<button class="action-btn undo" disabled>↩️ Undo</button>
+<button class="action-btn reset">🗑️ Reset</button>
+`;
+mountEl.appendChild(actionsEl);
+
+const stickyEl = document.createElement('div');
+stickyEl.className = 'sticky-bar';
+stickyEl.innerHTML = `
+<div>
+<div class="label">Grand Total</div>
+<div class="count">0 ${config.unitWord}</div>
+</div>
+<div class="amount" style="color:${config.accent}">0 THB</div>
+`;
+mountEl.appendChild(stickyEl);
+
+const undoBtn = actionsEl.querySelector('.undo');
+const resetBtn = actionsEl.querySelector('.reset');
+const stickyCount = stickyEl.querySelector('.count');
+const stickyAmount = stickyEl.querySelector('.amount');
+
+function buildCard(it){
+const card = document.createElement('div');
+card.className = 'card';
+card.id = 'card-' + config.key + '-' + it.id;
+card.innerHTML = `
+<div class="art-wrap" data-id="${it.id}">
+${it.art}
+<div class="badge" id="badge-${config.key}-${it.id}">×0</div>
+</div>
+<div class="item-name">${it.name}</div>
+<div class="item-price">${it.price} THB</div>
+<div class="qty-controls">
+<button class="qty-btn minus" data-id="${it.id}">−</button>
+<button class="qty-btn plus" style="background:${config.accent}" data-id="${it.id}">+</button>
+</div>
+`;
+return card;
+}
+
+function updateBadge(id){
+const badge = document.getElementById('badge-' + config.key + '-' + id);
+const qty = state[id];
+badge.textContent = '×' + qty;
+if(qty > 0) badge.classList.add('show'); else badge.classList.remove('show');
+}
+
+function playPop(id){
+const card = document.getElementById('card-' + config.key + '-' + id);
+card.classList.remove('pop');
+void card.offsetWidth;
+card.classList.add('pop');
+}
+
+function renderSummary(){
+const active = allItems.filter(it => state[it.id] > 0);
+let grand = 0, totalUnits = 0;
+let rows = '';
+if(active.length === 0){
+rows = `<div class="summary-row empty">ยังไม่มีรายการ — เริ่มแตะได้เลย</div>`;
+} else {
+active.forEach(it => {
+const qty = state[it.id];
+const sub = qty * it.price;
+grand += sub;
+totalUnits += qty;
+rows += `<div class="summary-row"><span>${it.name} ×${qty}</span><span>${sub} THB</span></div>`;
+});
+}
+summaryEl.innerHTML = `<h3>สรุปรายการ</h3>${rows}<div class="summary-total"><span>รวมทั้งหมด</span><span style="color:${config.accent}">${grand} THB</span></div>`;
+stickyCount.textContent = `${totalUnits} ${config.unitWord}`;
+stickyAmount.textContent = `${grand} THB`;
+stickyAmount.classList.remove('bump');
+void stickyAmount.offsetWidth;
+stickyAmount.classList.add('bump');
+undoBtn.disabled = !lastAction;
+}
+
+function change(id, delta){
+const prevQty = state[id];
+const newQty = Math.max(0, prevQty + delta);
+if(newQty === prevQty) return;
+lastAction = { id, prevQty };
+state[id] = newQty;
+updateBadge(id);
+playPop(id);
+saveState();
+renderSummary();
+}
+
+mountEl.addEventListener('click', (e) => {
+const plus = e.target.closest('.qty-btn.plus');
+const minus = e.target.closest('.qty-btn.minus');
+const art = e.target.closest('.art-wrap');
+if(plus){ change(plus.dataset.id, 1); return; }
+if(minus){ change(minus.dataset.id, -1); return; }
+if(art){ change(art.dataset.id, 1); return; }
+});
+
+undoBtn.addEventListener('click', () => {
+if(!lastAction) return;
+state[lastAction.id] = lastAction.prevQty;
+updateBadge(lastAction.id);
+saveState();
+lastAction = null;
+renderSummary();
+});
+
+resetBtn.addEventListener('click', () => {
+if(!confirm('Are you sure you want to clear all counts?')) return;
+allItems.forEach(it => { state[it.id] = 0; updateBadge(it.id); });
+lastAction = null;
+saveState();
+renderSummary();
+});
+
+loadState();
+allItems.forEach(it => updateBadge(it.id));
+renderSummary();
+}
+
+/* ============================================================
+HOME SCREEN + NAVIGATION
+============================================================ */
+
+const HOME_CARDS = [
+{ key:'suki', name:'Suki Jinda', sub:'Mala Price Calculator', cls:'card-suki', art:heroMalaSVG(), accentVar:'--suki-1', glow:'rgba(193,39,45,0.35)' },
+{ key:'sushiro', name:'Sushiro', sub:'Sushi Plate Calculator', cls:'card-sushiro', art:heroSushiroSVG(), accentVar:'--sushiro-1', glow:'rgba(216,35,42,0.30)' },
+{ key:'katsu', name:'Katsu Midori', sub:'Sushi Plate Calculator', cls:'card-katsu', art:heroKatsuSVG(), accentVar:'--katsu-1', glow:'rgba(63,107,63,0.30)' },
+];
+
+const grid = document.getElementById('restaurant-grid');
+HOME_CARDS.forEach(c => {
+const card = document.createElement('div');
+card.className = `r-card ${c.cls}`;
+card.dataset.key = c.key;
+card.style.setProperty('--sel-color', `var(${c.accentVar})`);
+card.style.setProperty('--sel-glow', c.glow);
+card.innerHTML = `
+<div class="art-stage">${c.art}</div>
+<div class="r-info">
+<p class="r-name">${c.name}</p>
+<p class="r-sub">${c.sub}</p>
+</div>
+`;
+grid.appendChild(card);
+});
+
+let lastSelectedKey = null;
+try{ lastSelectedKey = localStorage.getItem('last_selected_restaurant'); }catch(e){}
+if(lastSelectedKey){
+const el = grid.querySelector(`[data-key="${lastSelectedKey}"]`);
+if(el) el.classList.add('selected');
+}
+
+const homeScreen = document.getElementById('home-screen');
+const screens = {
+home: homeScreen,
+suki: document.getElementById('screen-suki'),
+sushiro: document.getElementById('screen-sushiro'),
+katsu: document.getElementById('screen-katsu'),
+};
+
+let calcBuilt = { suki:false, sushiro:false, katsu:false };
+function ensureCalc(key){
+if(calcBuilt[key]) return;
+buildCalculator(CONFIGS[key], document.getElementById('calc-' + key));
+calcBuilt[key] = true;
+}
+
+function goTo(targetKey, fromCard){
+const target = screens[targetKey];
+const current = Object.values(screens).find(s => s.classList.contains('active'));
+if(!target || target === current) return;
+
+if(targetKey !== 'home') ensureCalc(targetKey);
+
+if(fromCard){
+fromCard.classList.add('tapping');
+}
+
+const doSwap = () => {
+if(current){
+current.classList.add('leaving');
+current.classList.remove('active');
+}
+target.classList.remove('leaving');
+// force reflow so the transition kicks in from the "leaving-like" state
+void target.offsetWidth;
+target.classList.add('active');
+target.scrollTop = 0;
+
+setTimeout(() => { if(current) current.classList.remove('leaving'); }, 400);
+
+if(fromCard) fromCard.classList.remove('tapping');
+
+if(targetKey !== 'home'){
+lastSelectedKey = targetKey;
+try{ localStorage.setItem('last_selected_restaurant', targetKey); }catch(e){}
+grid.querySelectorAll('.r-card').forEach(c => c.classList.remove('selected'));
+const el = grid.querySelector(`[data-key="${targetKey}"]`);
+if(el) el.classList.add('selected');
+}
+};
+
+if(fromCard){
+setTimeout(doSwap, 150);
+} else {
+doSwap();
+}
+}
+
+grid.addEventListener('click', (e) => {
+const card = e.target.closest('.r-card');
+if(!card) return;
+goTo(card.dataset.key, card);
+});
+
+document.querySelectorAll('.home-fab').forEach(btn => {
+btn.addEventListener('click', () => goTo('home', null));
+});
+
+})();
+</script>
+</body>
+</html>
